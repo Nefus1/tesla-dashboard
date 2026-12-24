@@ -258,3 +258,32 @@ test("missing telemetry stays unknown and unmapped controls cannot send commands
   ).toHaveAttribute("aria-disabled", "true");
   expect(commands).toBe(0);
 });
+
+test('dashboard works behind a nested ingress proxy including commands and live events', async ({ page, dashboard }) => {
+  const http = await import('node:http');
+  const prefix = '/api/hassio_ingress/test-session/';
+  const proxy = http.createServer((req, res) => {
+    if (!req.url.startsWith(prefix)) { res.writeHead(404); res.end(); return; }
+    const upstream = http.request(new URL(req.url.slice(prefix.length), dashboard + '/'), { method: req.method, headers: req.headers }, reply => {
+      res.writeHead(reply.statusCode, reply.headers);
+      reply.pipe(res);
+    });
+    upstream.on('error', () => { res.writeHead(502); res.end(); });
+    res.on('close', () => upstream.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
+  try {
+    await page.goto(`http://127.0.0.1:${proxy.address().port}${prefix}`);
+    await expect(page.locator('.vehicle-hero')).toBeVisible();
+    await expect(page.locator('#connectionPill')).toHaveText('Demo');
+    await page.getByRole('button', { name: 'Trip · 100%' }).click();
+    await expect(page.getByRole('slider', { name: 'Charge limit' })).toHaveValue('100');
+    await page.getByRole('tab', { name: 'Energy' }).click();
+    await expect(page.locator('[data-bind="used24"]')).not.toHaveText('—');
+  } finally {
+    await page.goto('about:blank');
+    proxy.closeAllConnections();
+    await new Promise(resolve => proxy.close(resolve));
+  }
+});

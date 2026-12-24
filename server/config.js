@@ -109,6 +109,7 @@ export function buildConfig(env = process.env) {
   const forceMock = ["1", "true", "yes"].includes(String(env.MOCK || "").toLowerCase());
 
   return {
+    ingress: env.HA_INGRESS === "1",
     host: env.HOST || "127.0.0.1",
     port: Number(env.PORT || 4173),
     logLevel: env.LOG_LEVEL || "info",
