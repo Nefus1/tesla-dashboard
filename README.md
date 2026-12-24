@@ -25,6 +25,13 @@ presets, and focused views for climate, energy, trips, and vehicle settings.
 Demo mode is clearly marked. Missing telemetry stays unknown; unavailable or
 pending controls are disabled, and failed commands restore the reported state.
 
+## Home Assistant add-on or Unraid
+
+- **Home Assistant OS:** install the [add-on](tesla_dashboard/DOCS.md) for a sidebar
+  dashboard with built-in HA authentication. No separate long-lived token needed.
+- **Home Assistant Container / Unraid:** use the [Unraid Docker guide](deploy/UNRAID.md)
+  with persistent appdata and automatic restart.
+
 ## Quick start
 
 Requires **Node.js 22+**.

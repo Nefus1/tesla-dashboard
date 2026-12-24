@@ -18,3 +18,27 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+
+  containers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        context: ['.', 'tesla_dashboard']
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tesla-dashboard:test '${{ matrix.context }}'
+      - name: Verify standalone image can serve files as its non-root user
+        if: matrix.context == '.'
+        run: |
+          docker run --rm tesla-dashboard:test node --input-type=module -e '
+            import { createApp } from "./server/app.js";
+            import { buildConfig } from "./server/config.js";
+            const app = createApp(buildConfig({MOCK:"1", LOG_LEVEL:"silent"}), {persist:false});
+            const address = await app.start(0, "127.0.0.1");
+            try {
+              for (const path of ["/", "/styles.css", "/api/state"]) {
+                const response = await fetch(`http://127.0.0.1:${address.port}${path}`);
+                if (!response.ok) throw new Error(`${path}: ${response.status}`);
+              }
+            } finally { await app.stop(); }
+          '

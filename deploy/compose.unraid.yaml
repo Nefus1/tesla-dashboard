@@ -1,0 +1,16 @@
+services:
+  tesla-dashboard:
+    build:
+      context: ..
+    image: tesla-dashboard:local
+    container_name: tesla-dashboard
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4173
+      DATA_DIR: /app/data
+    ports:
+      - "4173:4173"
+    volumes:
+      - /mnt/user/appdata/tesla-dashboard/data:/app/data
