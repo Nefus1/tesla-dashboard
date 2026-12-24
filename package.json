@@ -10,10 +10,15 @@
     "dev": "node --watch-path=server --watch-path=public server/index.js",
     "demo": "node server/index.js --mock",
     "test": "node --test \"test/*.test.js\"",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "test:browser": "playwright test"
   },
   "engines": {
     "node": ">=22"
   },
-  "license": "GPL-3.0-or-later"
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
 }

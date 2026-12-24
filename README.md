@@ -1,7 +1,7 @@
 # Tesla Dashboard for Home Assistant
 
 A fast, self-hosted Tesla dashboard that reads your car through Home Assistant
-and pushes changes to the browser live. Zero dependencies: a small Node server
+and pushes changes to the browser live. Zero runtime dependencies: a small Node server
 plus a vanilla-JS frontend, no build step.
 
 - **Live**: subscribes to Home Assistant's WebSocket and streams changes to the
@@ -16,6 +16,14 @@ plus a vanilla-JS frontend, no build step.
 - **Activity timeline** built from real state changes, persisted on the server.
 - Works on desktop, wall tablets and phones; installable as a home-screen app;
   embeddable in an HA iframe panel.
+
+![Dashboard overview](docs/dashboard.png)
+
+The dashboard includes a responsive sidebar and mobile navigation, light and dark
+appearances saved on your device, an at-a-glance vehicle overview, charging
+presets, and focused views for climate, energy, trips, and vehicle settings.
+Demo mode is clearly marked. Missing telemetry stays unknown; unavailable or
+pending controls are disabled, and failed commands restore the reported state.
 
 ## Quick start
 
@@ -131,7 +139,9 @@ Commands: `locked`, `charging`, `frunk`, `climate`, `defrost`, `defrostRear`,
 ## Keyboard shortcuts
 
 `H` `G` `C` `M` `N` `T` switch views · `L` lock/unlock · `S` Sentry · `R` refresh ·
-arrow keys move between tabs.
+arrow keys move between tabs. Press `?` for the shortcut guide. Seat-heating
+options support arrow keys, Home, and End. The appearance switch is in the
+sidebar on desktop and beside the vehicle selector on mobile.
 
 ## Development
 
@@ -141,6 +151,22 @@ npm run demo    # demo mode
 npm test        # node:test suites (normalizer, commands, history, server, HA client, frontend)
 npm run check   # syntax-check all JS
 ```
+
+Runtime and unit tests need no packages. To run the browser regression suite:
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+To use an existing Chromium installation, set `CHROMIUM_PATH` to its executable.
+Browser tests create an isolated simulated vehicle per test and never read your
+`.env`. They cover all six routes at 320, 390, 768, and 1440 pixels, accessibility
+in both appearances, confirmation dialogs, command rollback, charge settings,
+climate controls, keyboard navigation, and missing telemetry. CI runs both suites.
+Automated accessibility checks supplement keyboard and visual review; they do
+not replace assistive-technology testing.
 
 See [CLAUDE.md](CLAUDE.md) for the architecture.
 

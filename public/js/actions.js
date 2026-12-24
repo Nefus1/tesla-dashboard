@@ -133,12 +133,16 @@ export function createActions(store) {
   }
 
   async function refresh() {
+    if (store.get().refreshing) return;
+    store.set({ refreshing: true });
     try {
       store.set({ snapshot: await api.refresh() });
       loadHistory(true);
       toast("Vehicle data refreshed", "success");
     } catch (error) {
       toast(error.message, "error");
+    } finally {
+      store.set({ refreshing: false });
     }
   }
 

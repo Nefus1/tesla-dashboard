@@ -61,9 +61,45 @@ export const climate = {
   </section>
 </div>`;
 
+    root.addEventListener("keydown", (event) => {
+      const current = event.target.closest("[data-seat-level]");
+      if (
+        !current ||
+        ![
+          "ArrowLeft",
+          "ArrowRight",
+          "ArrowUp",
+          "ArrowDown",
+          "Home",
+          "End",
+        ].includes(event.key)
+      )
+        return;
+      event.preventDefault();
+      const row = current.closest("[data-seat]");
+      const buttons = [...row.querySelectorAll("[data-seat-level]")];
+      const index = buttons.indexOf(current);
+      const next =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? buttons.length - 1
+            : (index +
+                (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1) +
+                buttons.length) %
+              buttons.length;
+      if (buttons[next].disabled) return;
+      buttons[next].focus();
+      ctx.actions.setSeat(
+        row.dataset.seat,
+        Number(buttons[next].dataset.seatLevel),
+      );
+    });
+
     root.addEventListener("click", (event) => {
       const temp = event.target.closest("[data-temp]");
-      if (temp && !temp.disabled) return ctx.actions.adjustTemp(Number(temp.dataset.temp));
+      if (temp && !temp.disabled)
+        return ctx.actions.adjustTemp(Number(temp.dataset.temp));
 
       const seatBtn = event.target.closest("[data-seat-level]");
       if (seatBtn && !seatBtn.disabled) {
@@ -82,15 +118,22 @@ export const climate = {
     bindText(root, {
       target: v?.targetTemp != null ? fmtTempValue(v.targetTemp) : DASH,
       unit: `°${unit}`,
-      actual: v?.cabinTemp != null ? `Inside ${fmtTemp(v.cabinTemp, unit)} · ${v.climate ? "Conditioning" : "Climate off"}` : v?.climate ? "Conditioning" : "",
+      actual:
+        v?.cabinTemp != null
+          ? `Inside ${fmtTemp(v.cabinTemp, unit)} · ${v.climate ? "Conditioning" : "Climate off"}`
+          : v?.climate
+            ? "Conditioning"
+            : "",
       outside: fmtTemp(v?.outsideTemp, unit),
       inside: fmtTemp(v?.cabinTemp, unit),
       targetCard: fmtTemp(v?.targetTemp, unit),
-      status: v?.climate == null ? DASH : v.climate ? "On" : "Off"
+      status: v?.climate == null ? DASH : v.climate ? "On" : "Off",
     });
 
-    root.querySelector('[data-temp="-1"]').disabled = !canSetTemp || v.targetTemp <= min;
-    root.querySelector('[data-temp="1"]').disabled = !canSetTemp || v.targetTemp >= max;
+    root.querySelector('[data-temp="-1"]').disabled =
+      !canSetTemp || v.targetTemp <= min;
+    root.querySelector('[data-temp="1"]').disabled =
+      !canSetTemp || v.targetTemp >= max;
     root.querySelector(".temp-number").classList.toggle("is-off", !v?.climate);
 
     root.querySelectorAll("[data-seat]").forEach((row) => {
@@ -102,11 +145,15 @@ export const climate = {
         const active = Number(btn.dataset.seatLevel) === level;
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-checked", String(active));
+        btn.tabIndex =
+          active || (level == null && Number(btn.dataset.seatLevel) === 0)
+            ? 0
+            : -1;
         btn.disabled = !caps[key] || level == null || pending;
       });
       row.title = caps[key] ? "" : "Not configured — map this entity in .env";
     });
 
     updateToggles(root, ctx);
-  }
+  },
 };

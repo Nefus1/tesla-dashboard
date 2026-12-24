@@ -54,7 +54,8 @@ export function updateToggles(root, ctx) {
     if (el.getAttribute("role") === "switch") el.setAttribute("aria-checked", String(value === true));
     else el.setAttribute("aria-pressed", String(value === true));
     el.setAttribute("aria-busy", String(pending));
-    el.setAttribute("aria-disabled", String(!available));
+    el.setAttribute("aria-disabled", String(!available || unknown || pending));
+    el.disabled = !available || unknown || pending;
     el.title = !available ? "Not configured — map this entity in .env" : unknown ? "State unavailable" : "";
 
     if (key === "locked") setIcon(el.querySelector("[data-toggle-icon]"), value === false ? "unlock" : "lock");
@@ -89,8 +90,9 @@ export function bindChargeLimit(root, actions) {
     slider.dataset.dragging = "1";
   });
   slider.addEventListener("change", async () => {
-    await actions.setChargeLimit(Number(slider.value));
+    // Release the drag before store updates so success AND rollback repaint it.
     delete slider.dataset.dragging;
+    await actions.setChargeLimit(Number(slider.value));
   });
 }
 
@@ -99,7 +101,7 @@ export function updateChargeLimit(root, ctx) {
   if (!slider) return;
   const { v, caps } = ctx;
   const limit = v?.chargeLimit;
-  slider.disabled = !caps.chargeLimit || limit == null;
+  slider.disabled = !caps.chargeLimit || limit == null || Boolean(ctx.state.pending.chargeLimit?.inFlight);
   if (v) {
     slider.min = v.chargeLimitMin ?? 50;
     slider.max = v.chargeLimitMax ?? 100;

@@ -66,7 +66,7 @@ export function confirmAction({ title, body = "", confirmLabel = "Confirm", dang
     dialog.addEventListener("close", onClose);
     dialog.addEventListener("keydown", onKey);
     dialog.showModal();
-    ok.focus();
+    $('button[value="cancel"]', dialog).focus();
   });
 }
 
