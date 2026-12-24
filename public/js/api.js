@@ -25,13 +25,13 @@ async function request(path, { method = "GET", body } = {}) {
 }
 
 export const api = {
-  config: () => request("/api/config"),
-  state: () => request("/api/state"),
-  history: () => request("/api/history"),
-  activity: () => request("/api/activity"),
-  command: (command, value) => request("/api/command", { method: "POST", body: { command, value } }),
-  refresh: () => request("/api/refresh", { method: "POST", body: {} }),
-  resetTrip: () => request("/api/trip/reset", { method: "POST", body: {} })
+  config: () => request("api/config"),
+  state: () => request("api/state"),
+  history: () => request("api/history"),
+  activity: () => request("api/activity"),
+  command: (command, value) => request("api/command", { method: "POST", body: { command, value } }),
+  refresh: () => request("api/refresh", { method: "POST", body: {} }),
+  resetTrip: () => request("api/trip/reset", { method: "POST", body: {} })
 };
 
 /**
@@ -63,7 +63,7 @@ export function connectLive(handlers, { pollMs = 30_000 } = {}) {
   let closed = false;
 
   const open = () => {
-    source = new EventSource("/api/events");
+    source = new EventSource("api/events");
     source.addEventListener("open", () => {
       failures = 0;
       handlers.onConnection("live");

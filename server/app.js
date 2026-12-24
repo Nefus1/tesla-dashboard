@@ -1,3 +1,4 @@
+import { isIngressPeer } from "./addon-config.js";
 import crypto from "node:crypto";
 import http from "node:http";
 import { PUBLIC_DIR, splitList } from "./config.js";
@@ -225,7 +226,7 @@ export function createApp(config, options = {}) {
     const type = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
     if (type !== "application/json") throw new HttpError(415, "Content-Type must be application/json");
     const origin = req.headers.origin;
-    if (origin) {
+    if (origin && !config.ingress) {
       let host = "";
       try { host = new URL(origin).host; } catch { /* invalid origin */ }
       if (host !== req.headers.host) throw new HttpError(403, "Cross-origin requests are not allowed");
@@ -274,6 +275,10 @@ export function createApp(config, options = {}) {
     }
 
     try {
+      // Ingress authenticates users. Never trust proxy headers from another peer.
+      if (config.ingress && !isIngressPeer(req.socket.remoteAddress)) {
+        return sendJson(res, 403, { error: "forbidden", message: "Use Home Assistant ingress to access this add-on." });
+      }
       if (!authorize(req, res, url)) return;
 
       if (url.pathname === "/api/events" && req.method === "GET") {

@@ -10,7 +10,9 @@ COPY package.json ./
 COPY server ./server
 COPY public ./public
 
-RUN mkdir -p /app/data && chown -R node:node /app/data
+# Source checkouts can have restrictive file modes; keep code root-owned but readable.
+RUN chmod -R a+rX /app/server /app/public /app/package.json \
+    && mkdir -p /app/data && chown -R node:node /app/data
 USER node
 
 EXPOSE 4173

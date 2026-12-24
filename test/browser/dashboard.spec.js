@@ -101,6 +101,13 @@ test("charge presets, slider, departure, climate and trips work through the API"
   page,
   dashboard,
 }) => {
+  // Exercise the pending state even when the simulated backend responds instantly.
+  await page.route("**/api/command", async route => {
+    if (route.request().postDataJSON()?.command === "chargeLimit") {
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Trip · 100%" }).click();
   await expect(page.getByRole("slider", { name: "Charge limit" })).toHaveValue(
     "100",
@@ -109,7 +116,11 @@ test("charge presets, slider, departure, climate and trips work through the API"
   await expect(page.getByRole("slider", { name: "Charge limit" })).toHaveValue(
     "80",
   );
+  // The optimistic value can appear before the command settles. A disabled
+  // range input cannot receive focus, so wait for the actual interactive state.
+  await expect(page.getByRole("slider", { name: "Charge limit" })).toBeEnabled();
   await page.getByRole("slider", { name: "Charge limit" }).focus();
+  await expect(page.getByRole("slider", { name: "Charge limit" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("[data-limit-value]")).toHaveText("81%");
   await page.getByRole("button", { name: "Stop charging" }).click();
@@ -257,4 +268,33 @@ test("missing telemetry stays unknown and unmapped controls cannot send commands
     page.locator('.control-tile[data-toggle="climate"]'),
   ).toHaveAttribute("aria-disabled", "true");
   expect(commands).toBe(0);
+});
+
+test('dashboard works behind a nested ingress proxy including commands and live events', async ({ page, dashboard }) => {
+  const http = await import('node:http');
+  const prefix = '/api/hassio_ingress/test-session/';
+  const proxy = http.createServer((req, res) => {
+    if (!req.url.startsWith(prefix)) { res.writeHead(404); res.end(); return; }
+    const upstream = http.request(new URL(req.url.slice(prefix.length), dashboard + '/'), { method: req.method, headers: req.headers }, reply => {
+      res.writeHead(reply.statusCode, reply.headers);
+      reply.pipe(res);
+    });
+    upstream.on('error', () => { res.writeHead(502); res.end(); });
+    res.on('close', () => upstream.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
+  try {
+    await page.goto(`http://127.0.0.1:${proxy.address().port}${prefix}`);
+    await expect(page.locator('.vehicle-hero')).toBeVisible();
+    await expect(page.locator('#connectionPill')).toHaveText('Demo');
+    await page.getByRole('button', { name: 'Trip · 100%' }).click();
+    await expect(page.getByRole('slider', { name: 'Charge limit' })).toHaveValue('100');
+    await page.getByRole('tab', { name: 'Energy' }).click();
+    await expect(page.locator('[data-bind="used24"]')).not.toHaveText('—');
+  } finally {
+    await page.goto('about:blank');
+    proxy.closeAllConnections();
+    await new Promise(resolve => proxy.close(resolve));
+  }
 });

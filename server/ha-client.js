@@ -74,7 +74,7 @@ export class HaClient extends EventEmitter {
   // ─── REST ───────────────────────────────────────────────────────────────────
 
   request(apiPath, { method = "GET", body = null, timeoutMs = 12_000 } = {}) {
-    const url = new URL(apiPath, `${this.config.haUrl}/`);
+    const url = new URL(apiPath.replace(/^\//, ""), `${this.config.haUrl}/`);
     const client = url.protocol === "https:" ? https : http;
     const payload = body ? JSON.stringify(body) : null;
 
@@ -191,7 +191,7 @@ export class HaClient extends EventEmitter {
 
   /** WebSocket URL. For plain ws:// we connect to the resolved IPv4 address (see cachedLookup). */
   async socketUrl() {
-    const url = new URL("/api/websocket", `${this.config.haUrl.replace(/^http/, "ws")}/`);
+    const url = new URL("api/websocket", `${this.config.haUrl.replace(/^http/, "ws")}/`);
     if (url.protocol === "ws:" && !net.isIP(url.hostname) && this.resolveHosts) {
       try {
         const { address, family } = await lookupAsync(url.hostname);
