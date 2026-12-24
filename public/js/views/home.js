@@ -1,191 +1,199 @@
-import { chargeColor, chargeEta, pct, rangeOf, readiness } from "../derive.js";
-import { DASH, fmtDistance, fmtDuration, fmtEnergy, fmtNumber, fmtPercent, fmtPower, fmtTemp, fmtTimeOfDay, hourLabel } from "../format.js";
+import { chargeEta, rangeOf, readiness } from "../derive.js";
+import {
+  DASH,
+  fmtCurrency,
+  fmtDistance,
+  fmtDuration,
+  fmtEnergy,
+  fmtNumber,
+  fmtTemp,
+  fmtTimeOfDay,
+  hourLabel,
+} from "../format.js";
 import { bindText } from "../ui.js";
 import {
-  bindChargeLimit, bindVehicleImages, chargeLimitPanel, quickTiles, renderActivity, renderBars,
-  updateChargeLimit, updateToggles, updateVehicleImages
+  bindChargeLimit,
+  bindVehicleImages,
+  chargeLimitPanel,
+  quickTiles,
+  renderActivity,
+  renderBars,
+  updateChargeLimit,
+  updateToggles,
+  updateVehicleImages,
 } from "./shared.js";
-
-function ticks() {
-  const cx = 210, cy = 221, radius = 168;
-  let markup = "";
-  for (let i = 0; i <= 10; i++) {
-    const angle = (220 + i * 28) * Math.PI / 180;
-    const inner = i % 5 === 0 ? radius - 16 : radius - 10;
-    const p = (r) => [(cx + Math.cos(angle) * r).toFixed(1), (cy + Math.sin(angle) * r).toFixed(1)];
-    const [x1, y1] = p(radius + 1);
-    const [x2, y2] = p(inner);
-    markup += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`;
-  }
-  return markup;
-}
 
 export const home = {
   id: "home",
-  title: "Home",
-
+  title: "Overview",
   mount(root, ctx) {
     root.innerHTML = `
-<section class="dashboard-grid">
-  <aside class="panel status-panel">
-    <div class="panel-heading">
-      <div><p class="eyebrow">Vehicle</p><h2>Status</h2></div>
-      <span class="live-dot" data-home-pill>Live</span>
+<section class="overview-grid">
+  <section class="panel vehicle-hero" aria-label="Your vehicle">
+    <div class="vehicle-hero-copy">
+      <p class="eyebrow">YOUR EVERYDAY, ELECTRIFIED</p>
+      <h2 data-bind="name">Model Y</h2>
+      <p class="vehicle-model" data-bind="model"></p>
+      <span class="location-chip"><span data-icon="pin"></span><span data-bind="location">${DASH}</span></span>
+      <div class="hero-readiness"><span class="readiness-dot" data-ready-dot></span><span data-bind="readyLabel">${DASH}</span></div>
+      <p class="hero-detail" data-bind="readySub"></p>
+      <a class="hero-garage-link" href="#/garage">Meet your vehicle <span data-icon="arrow"></span></a>
     </div>
-
-    <div class="hero-metric">
-      <div><span data-bind="battery">${DASH}</span><small>%</small></div>
-      <svg class="bolt" data-home-bolt viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7l1-7Z"/></svg>
-    </div>
-    <p class="range-line"><span data-bind="range">${DASH}</span> remaining</p>
-
-    <div class="progress-row">
-      <span>Charge limit</span>
-      <a class="link-button" href="#/charging" data-bind="limit">${DASH}</a>
-    </div>
-
-    <div class="entity-list">
-      <button class="entity-row" type="button" data-toggle="locked" role="switch">
-        <span class="row-icon" data-icon="lock" data-toggle-icon></span>
-        <span><b data-bind="lockLabel">${DASH}</b><small data-bind="lockSub"></small></span>
-        <span class="chevron"></span>
-      </button>
-      <button class="entity-row" type="button" data-toggle="climate" role="switch">
-        <span class="row-icon" data-icon="fan"></span>
-        <span><b data-bind="climateLabel">${DASH}</b><small data-bind="climateSub"></small></span>
-        <span class="chevron"></span>
-      </button>
-      <button class="entity-row" type="button" data-toggle="charging" role="switch">
-        <span class="row-icon" data-icon="bolt"></span>
-        <span><b data-bind="chargingLabel">${DASH}</b><small data-bind="chargingSub"></small></span>
-        <span class="chevron"></span>
-      </button>
-      <a class="entity-row" href="#/garage">
-        <span class="row-icon" data-icon="check" data-home-ready-icon></span>
-        <span><b data-bind="readyLabel">${DASH}</b><small data-bind="readySub"></small></span>
-        <span class="chevron"></span>
-      </a>
-    </div>
-  </aside>
-
-  <section class="panel car-panel" aria-label="Vehicle charge visualization">
-    <div class="car-stage">
-      <svg class="charge-arc" viewBox="0 0 420 420" aria-hidden="true">
-        <path class="arc-track" d="M68 321a168 168 0 1 1 284 0"></path>
-        <path class="arc-fill" data-arc pathLength="100" d="M68 321a168 168 0 1 1 284 0"></path>
-        <path class="arc-limit" data-arc-limit pathLength="100" d="M68 321a168 168 0 1 1 284 0"></path>
-        <g class="arc-ticks">${ticks()}</g>
-      </svg>
-      <div class="car-wrap">
-        <img class="vehicle-image" data-vehicle-image alt="Your vehicle" width="400" height="600">
-      </div>
-      <div class="arc-label top"><b data-bind="arcBattery">${DASH}</b><span>Battery</span></div>
-      <div class="arc-label left"><b data-bind="arcRange">${DASH}</b><span>Range</span></div>
-      <div class="arc-label right"><b data-bind="arcLimit">${DASH}</b><span>Limit</span></div>
-      <div class="plug-line" data-plug-line></div>
-    </div>
-    <div class="primary-action-row">
-      <button class="command-button" type="button" data-toggle="charging">
-        <span data-toggle-label>Start charging</span>
-      </button>
-      <a class="command-button secondary" href="#/charging" data-bind="departureButton">Schedule departure</a>
-    </div>
+    <div class="vehicle-scene"><div class="parking-lines" aria-hidden="true"></div><img class="vehicle-image" data-vehicle-image alt="Your vehicle" width="400" height="600"></div>
+    <div class="vehicle-hero-footer"><span><span data-icon="lock"></span><span data-bind="lockLabel">${DASH}</span></span><span><span data-icon="sentry"></span><span data-bind="sentryLabel">${DASH}</span></span><span><span data-icon="fan"></span><span data-bind="cabin">${DASH}</span></span></div>
   </section>
-
-  <aside class="right-column">
-    <section class="panel controls-panel">
-      <div class="panel-heading">
-        <div><p class="eyebrow">Controls</p><h2>Quick actions</h2></div>
-      </div>
-      <div class="control-grid">${quickTiles()}</div>
-    </section>
-
-    ${chargeLimitPanel()}
-
-    <section class="panel energy-panel">
-      <div class="panel-heading">
-        <div><p class="eyebrow">Energy · 24 h</p><h2 data-bind="energyUsed">${DASH}</h2></div>
-        <a class="link-button" href="#/energy">Details</a>
-      </div>
-      <div class="bar-chart" data-energy-chart aria-label="Hourly energy use over the last 24 hours" role="img"></div>
-      <p class="chart-note" data-bind="energyNote"></p>
-    </section>
-  </aside>
+  <section class="panel controls-panel">
+    <div class="panel-heading"><div><p class="eyebrow">A TAP AWAY</p><h2>Quick controls</h2></div><span class="heading-icon" data-icon="grid"></span></div>
+    <div class="control-grid">${quickTiles()}</div>
+    <p class="controls-note"><span data-icon="sentry"></span>Unlocking and opening the frunk ask for confirmation.</p>
+  </section>
 </section>
-
-<section class="panel activity-panel">
-  <div class="panel-heading">
-    <div><p class="eyebrow">Recent activity</p><h2>Timeline</h2></div>
-  </div>
-  <div class="activity-list" data-activity></div>
-</section>`;
+<section class="insights-grid">
+  <section class="panel home-charge-panel">
+    <div class="panel-heading"><div><p class="eyebrow">PLUGGED INTO YOUR DAY</p><h2>Charging session</h2></div><span class="heading-icon" data-icon="plug"></span></div>
+    <div class="session-summary"><span class="session-status" data-bind="chargeStatus">${DASH}</span><b data-bind="chargeEta">${DASH}</b></div>
+    ${chargeLimitPanel("Battery care")}
+    <div class="charge-presets" aria-label="Charge limit presets"><button type="button" data-limit-preset="80">Daily · 80%</button><button type="button" data-limit-preset="100">Trip · 100%</button></div>
+    <div class="session-actions"><button class="command-button" type="button" data-toggle="charging"><span data-icon="bolt"></span><span data-toggle-label>Start charging</span></button><a class="icon-button" href="#/charging" aria-label="Charging settings"><span data-icon="arrow"></span></a></div>
+  </section>
+  <section class="panel energy-panel">
+    <div class="panel-heading"><div><p class="eyebrow">THE LAST 24 HOURS</p><h2>Energy, at a glance</h2></div><a class="icon-button" href="#/energy" aria-label="View energy details"><span data-icon="arrow"></span></a></div>
+    <div class="energy-overview"><strong data-bind="energyUsed">${DASH}</strong><span data-bind="energyCost"></span></div>
+    <div class="bar-chart" data-energy-chart aria-label="Hourly energy use over the last 24 hours" role="img"></div>
+    <div class="chart-axis" data-energy-axis></div>
+    <p class="chart-note" data-bind="energyNote"></p>
+  </section>
+  <section class="panel departure-card">
+    <span class="departure-icon" data-icon="sun"></span><p class="eyebrow">ONE LESS THING TO THINK ABOUT</p><h2 data-bind="departureTitle">A better start.</h2><p data-bind="departureDescription">Schedule a departure for a charged battery and a comfortable cabin.</p><a href="#/charging" class="departure-link"><span data-bind="departureButton">Plan your departure</span><span data-icon="arrow"></span></a>
+  </section>
+</section>
+<section class="panel activity-panel"><div class="panel-heading"><div><p class="eyebrow">THE LATEST FROM YOUR VEHICLE</p><h2>Recent activity</h2></div><span class="activity-caption">Updates as things happen</span></div><div class="activity-list" data-activity></div></section>`;
     bindChargeLimit(root, ctx.actions);
     bindVehicleImages(root);
+    root.addEventListener("click", (event) => {
+      const preset = event.target.closest("[data-limit-preset]");
+      if (preset && !preset.disabled)
+        ctx.actions.setChargeLimit(Number(preset.dataset.limitPreset));
+    });
     ctx.actions.loadHistory();
   },
-
   update(root, ctx) {
-    const { v, state, config, now } = ctx;
-    const range = rangeOf(v);
-    const unit = v?.distanceUnit || "mi";
+    const { v, state, config, now, caps } = ctx;
     const ready = readiness(v);
     const eta = chargeEta(v, config?.vehicle?.batteryCapacityKwh, now);
-
-    const chargingSub = !v ? "" : v.charging
-      ? [fmtPower(v.chargePower), eta ? `${fmtDuration(eta.minutes)} to ${v.chargeLimit}%` : null].filter((x) => x && x !== DASH).join(" · ")
-      : v.chargerConnected ? "Plugged in" : v.chargerConnected === false ? "Not plugged in" : "";
-
+    const h = state.history;
+    const usage = h?.usage24h || [];
     bindText(root, {
-      battery: v ? fmtNumber(v.battery) : DASH,
-      range: fmtDistance(range, unit),
-      limit: fmtPercent(v?.chargeLimit),
-      lockLabel: !v || v.locked === null ? "Lock unknown" : v.locked ? "Locked" : "Unlocked",
-      lockSub: v?.sentry ? "Sentry Mode on" : v?.locked === false ? "Tap to lock" : "",
-      climateLabel: v?.climate == null ? "Climate unknown" : v.climate ? `Climate on · ${fmtTemp(v.targetTemp, v.tempUnit)}` : "Climate off",
-      climateSub: v?.cabinTemp != null ? `Inside ${fmtTemp(v.cabinTemp, v.tempUnit)}${v.outsideTemp != null ? ` · Outside ${fmtTemp(v.outsideTemp, v.tempUnit)}` : ""}` : "",
-      chargingLabel: !v || v.charging === null ? "Charging unknown" : v.charging ? "Charging" : "Not charging",
-      chargingSub,
-      readyLabel: ready.unknown ? "Status unknown" : ready.label === "Ready" ? "Ready to go" : "Needs attention",
-      readySub: ready.detail,
-      arcBattery: fmtPercent(v?.battery),
-      arcRange: fmtDistance(range, unit),
-      arcLimit: fmtPercent(v?.chargeLimit),
-      departureButton: v?.departureEnabled ? `Departure ${fmtTimeOfDay(v.departureTime)}` : "Schedule departure"
+      name: config?.vehicle?.name || "Model Y",
+      model: config?.vehicle?.model || "",
+      location: v?.location || "Location unavailable",
+      readyLabel: ready.unknown
+        ? "Waiting for vehicle"
+        : ready.ok
+          ? "Ready for your next drive"
+          : "A little attention needed",
+      readySub: ready.ok
+        ? rangeOf(v) != null
+          ? `${fmtDistance(rangeOf(v), v?.distanceUnit)} of possibility ahead.`
+          : "Vehicle reports no issues."
+        : ready.detail,
+      lockLabel:
+        v?.locked == null
+          ? "Lock unknown"
+          : v.locked
+            ? "Vehicle locked"
+            : "Vehicle unlocked",
+      sentryLabel:
+        v?.sentry == null
+          ? "Sentry unknown"
+          : v.sentry
+            ? "Sentry active"
+            : "Sentry off",
+      cabin:
+        v?.cabinTemp == null
+          ? "Cabin unavailable"
+          : `Cabin ${fmtTemp(v.cabinTemp, v.tempUnit)}`,
+      chargeStatus: v?.charging
+        ? "Charging in progress"
+        : v?.chargerConnected
+          ? "Cable connected"
+          : v?.chargerConnected === false
+            ? "Not plugged in"
+            : "Status unavailable",
+      chargeEta: eta
+        ? `${fmtDuration(eta.minutes)} left`
+        : v?.charging
+          ? ""
+          : v?.battery != null &&
+              v?.chargeLimit != null &&
+              v.battery >= v.chargeLimit
+            ? "Limit reached"
+            : "",
+      energyUsed: h?.available.battery
+        ? fmtEnergy(h.totals.usedKwh24h)
+        : state.historyError
+          ? "Unavailable"
+          : DASH,
+      energyCost: h?.available.battery
+        ? `${fmtCurrency(h.totals.usedCost24h, h.currency)} estimated`
+        : "",
+      energyNote: state.historyError
+        ? "History unavailable. Open Energy to retry."
+        : h && !h.available.battery
+          ? "Waiting for battery history from Home Assistant."
+          : "Estimated from battery-level changes.",
+      departureTitle: v?.departureEnabled
+        ? `Ready by ${fmtTimeOfDay(v.departureTime)}`
+        : "A better start.",
+      departureDescription: v?.departureEnabled
+        ? "Your departure is scheduled. Review charging and cabin settings before you go."
+        : "Schedule a departure for a charged battery and a comfortable cabin.",
+      departureButton: v?.departureEnabled
+        ? "Manage departure"
+        : "Plan your departure",
     });
-
-    const color = chargeColor(v);
-    const arc = root.querySelector("[data-arc]");
-    arc.style.strokeDasharray = `${pct(v?.battery)} 100`;
-    arc.style.stroke = color;
-    const limitArc = root.querySelector("[data-arc-limit]");
-    const limit = pct(v?.chargeLimit);
-    limitArc.style.strokeDasharray = `0.6 100`;
-    limitArc.style.strokeDashoffset = `${-Math.max(0, limit - 0.3)}`;
-    limitArc.style.opacity = v?.chargeLimit != null ? "1" : "0";
-
-    root.querySelector("[data-home-bolt]").classList.toggle("is-off", !v?.charging);
-    root.querySelector("[data-plug-line]").classList.toggle("is-off", !v?.chargerConnected);
-    root.querySelector("[data-home-ready-icon]").classList.toggle("is-warn", !ready.ok);
-
-    const pill = root.querySelector("[data-home-pill]");
-    const live = ctx.connectionLabel;
-    pill.textContent = live.label;
-    pill.className = `live-dot ${live.tone}`;
-
-    // Energy (from history)
-    const history = state.history;
-    const usage = history?.usage24h || [];
-    renderBars(root.querySelector("[data-energy-chart]"), usage.map((h) => h.kWh), {
-      titles: usage.map((h) => `${hourLabel(h.hour)}: ${h.kWh} kWh`)
+    root
+      .querySelector("[data-ready-dot]")
+      .classList.toggle("is-warn", !ready.ok);
+    root.querySelectorAll("[data-limit-preset]").forEach((button) => {
+      const value = Number(button.dataset.limitPreset);
+      button.disabled =
+        !caps.chargeLimit ||
+        v?.chargeLimit == null ||
+        Boolean(state.pending.chargeLimit?.inFlight) ||
+        value < (v?.chargeLimitMin ?? 50) ||
+        value > (v?.chargeLimitMax ?? 100);
+      button.setAttribute("aria-pressed", String(v?.chargeLimit === value));
     });
-    bindText(root, {
-      energyUsed: history?.available.battery ? `${fmtEnergy(history.totals.usedKwh24h)} used` : state.historyError ? "Unavailable" : DASH,
-      energyNote: history && !history.available.battery ? "Needs battery history in Home Assistant" : ""
-    });
-
+    renderBars(
+      root.querySelector("[data-energy-chart]"),
+      usage.map((hour) => hour.kWh),
+      {
+        titles: usage.map(
+          (hour) => `${hourLabel(hour.hour)}: ${fmtNumber(hour.kWh, 1)} kWh`,
+        ),
+      },
+    );
+    const axis = root.querySelector("[data-energy-axis]");
+    const labels = usage.length
+      ? [usage[0], usage[8], usage[16], usage.at(-1)]
+          .filter(Boolean)
+          .map((h) => hourLabel(h.hour))
+      : [];
+    if (axis.dataset.labels !== labels.join()) {
+      axis.replaceChildren(
+        ...labels.map((label) =>
+          Object.assign(document.createElement("span"), { textContent: label }),
+        ),
+      );
+      axis.dataset.labels = labels.join();
+    }
     updateToggles(root, ctx);
     updateChargeLimit(root, ctx);
     updateVehicleImages(root, state.image);
-    renderActivity(root.querySelector("[data-activity]"), state.activity, { limit: 5, now });
-  }
+    renderActivity(root.querySelector("[data-activity]"), state.activity, {
+      limit: 4,
+      now,
+    });
+  },
 };

@@ -15,3 +15,6 @@ jobs:
           node-version: 22
       - run: npm run check
       - run: npm test
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
