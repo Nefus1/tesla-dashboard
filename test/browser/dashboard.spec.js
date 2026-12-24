@@ -101,6 +101,13 @@ test("charge presets, slider, departure, climate and trips work through the API"
   page,
   dashboard,
 }) => {
+  // Exercise the pending state even when the simulated backend responds instantly.
+  await page.route("**/api/command", async route => {
+    if (route.request().postDataJSON()?.command === "chargeLimit") {
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Trip · 100%" }).click();
   await expect(page.getByRole("slider", { name: "Charge limit" })).toHaveValue(
     "100",
@@ -109,7 +116,11 @@ test("charge presets, slider, departure, climate and trips work through the API"
   await expect(page.getByRole("slider", { name: "Charge limit" })).toHaveValue(
     "80",
   );
+  // The optimistic value can appear before the command settles. A disabled
+  // range input cannot receive focus, so wait for the actual interactive state.
+  await expect(page.getByRole("slider", { name: "Charge limit" })).toBeEnabled();
   await page.getByRole("slider", { name: "Charge limit" }).focus();
+  await expect(page.getByRole("slider", { name: "Charge limit" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("[data-limit-value]")).toHaveText("81%");
   await page.getByRole("button", { name: "Stop charging" }).click();
